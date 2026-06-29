@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Reward System</title>
+  <style>
+    :root {
+      --leaf-dark: #1f5f3b;
+      --leaf: #2f8f4e;
+      --leaf-light: #73c66e;
+      --sun: #ffd166;
+      --orange: #f28c28;
+      --brown: #7a4f24;
+      --cream: #fff7d6;
+      --paper: #fffdf2;
+      --danger: #e85d5d;
+      --danger-dark: #b83f3f;
+      --blue: #2e8ccf;
+      --shadow: 0 14px 35px rgba(33, 68, 35, 0.22);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+      color: #26402f;
+      background:
+        radial-gradient(circle at 8% 12%, rgba(255, 209, 102, 0.42) 0 8%, transparent 9%),
+        radial-gradient(circle at 90% 10%, rgba(115, 198, 110, 0.34) 0 12%, transparent 13%),
+        linear-gradient(135deg, #e7ffce 0%, #fff2b8 45%, #d2f4aa 100%);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::before {
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(47, 143, 78, 0.26), transparent 32%),
+        radial-gradient(ellipse at 100% 85%, rgba(242, 140, 40, 0.16), transparent 38%);
+    }
+
+    body::after {
+      background-image:
+        linear-gradient(45deg, transparent 0 46%, rgba(47,143,78,.16) 47% 53%, transparent 54%),
+        linear-gradient(-45deg, transparent 0 46%, rgba(47,143,78,.12) 47% 53%, transparent 54%);
+      background-size: 170px 170px;
+      opacity: 0.5;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 22px;
+    }
+
+    .screen {
+      display: none;
+      max-width: 1320px;
+      margin: 0 auto;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero {
+      min-height: calc(100vh - 44px);
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .hero-card {
+      width: min(980px, 100%);
+      background: rgba(255, 253, 242, 0.92);
+      border: 6px solid rgba(47, 143, 78, 0.25);
+      border-radius: 38px;
+      padding: clamp(26px, 5vw, 58px);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "✦";
+      position: absolute;
+      font-size: 220px;
+      line-height: 1;
+      color: rgba(255, 209, 102, 0.23);
+      right: -20px;
+      top: -45px;
+      transform: rotate(12deg);
+    }
+
+    .hero-card::after {
+      content: "🌿 🧭 ⭐";
+      position: absolute;
+      left: 28px;
+      bottom: 22px;
+      opacity: 0.24;
+      font-size: 54px;
+    }
+
+    .badge {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      background: #fff1a8;
+      color: #7a4f24;
+      border: 3px solid #ffd166;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      box-shadow: 0 8px 0 rgba(122, 79, 36, 0.12);
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: clamp(2.3rem, 7vw, 5.8rem);
+      color: var(--leaf-dark);
+      line-height: 0.98;
+      text-shadow: 3px 3px 0 #fff0a6;
+    }
+
+    .subtitle {
+      max-width: 780px;
+      margin: 0 auto 24px;
+      font-size: clamp(1.05rem, 2.2vw, 1.45rem);
+      line-height: 1.45;
+      color: #4e6b45;
+      font-weight: 700;
+    }
+
+    .credit {
+      margin-top: 28px;
+      font-size: 0.86rem;
+      color: rgba(38, 64, 47, 0.65);
+      font-weight: 800;
+    }
+
+    .nav-row,
+    .actions-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn {
+      min-height: 52px;
+      padding: 13px 20px;
+      border-radius: 18px;
+      color: white;
+      font-weight: 900;
+      font-size: 1.02rem;
+      background: linear-gradient(180deg, var(--leaf-light), var(--leaf));
+      box-shadow: 0 7px 0 #1b6b3a, 0 13px 25px rgba(0, 0, 0, 0.16);
+      transition: transform 0.12s ease, filter 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #1b6b3a, 0 8px 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .btn.orange {
+      background: linear-gradient(180deg, #ffb25d, var(--orange));
+      box-shadow: 0 7px 0 #b45e16, 0 13px 25px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn.blue {
+      background: linear-gradient(180deg, #67b5f0, var(--blue));
+      box-shadow: 0 7px 0 #1b5f94, 0 13px 25px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn.brown {
+      background: linear-gradient(180deg, #ad7b45, var(--brown));
+      box-shadow: 0 7px 0 #51310f, 0 13px 25px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn.danger {
+      background: linear-gradient(180deg, #ff8787, var(--danger));
+      box-shadow: 0 7px 0 var(--danger-dark), 0 13px 25px rgba(0, 0, 0, 0.16);
+    }
+
+    .btn.light {
+      color: var(--leaf-dark);
+      background: linear-gradient(180deg, #ffffff, #fff5c2);
+      box-shadow: 0 7px 0 #d3b54d, 0 13px 25px rgba(0, 0, 0, 0.13);
+    }
+
+    .topbar {
+      background: rgba(255, 253, 242, 0.95);
+      border: 4px solid rgba(47, 143, 78, 0.2);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 18px;
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .top-title {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .compass {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #ffd166, #ff9f1c);
+      display: grid;
+      place-items: center;
+      font-size: 1.85rem;
+      box-shadow: inset 0 -6px rgba(122, 79, 36, 0.14);
+      flex: 0 0 auto;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      color: var(--leaf-dark);
+      line-height: 1;
+    }
+
+    .top-title p {
+      margin: 6px 0 0;
+      color: #61734f;
+      font-weight: 800;
+    }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: rgba(255, 253, 242, 0.95);
+      border: 4px solid rgba(255, 209, 102, 0.6);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .panel h3 {
+      margin: 0 0 12px;
+      color: var(--brown);
+      font-size: 1.45rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      font-weight: 900;
+      color: #4b643a;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 3px solid rgba(47, 143, 78, 0.25);
+      background: #fffef4;
+      color: #203528;
+      border-radius: 16px;
+      padding: 13px 14px;
+      outline: none;
+      min-height: 50px;
+      box-shadow: inset 0 2px 8px rgba(47, 143, 78, 0.08);
+    }
+
+    textarea {
+      min-height: 145px;
+      resize: vertical;
+      line-height: 1.35;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 5px rgba(255, 209, 102, 0.35);
+    }
+
+    .hint {
+      font-size: 0.92rem;
+      color: #6b775c;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .class-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .class-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: linear-gradient(135deg, #fff7d6, #f4ffd8);
+      border: 3px solid rgba(47, 143, 78, 0.16);
+      border-radius: 20px;
+      padding: 12px;
+    }
+
+    .class-item strong {
+      color: var(--leaf-dark);
+      font-size: 1.1rem;
+    }
+
+    .class-item span {
+      display: block;
+      color: #71805c;
+      font-weight: 800;
+      margin-top: 3px;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .mini-btn {
+      min-width: 42px;
+      min-height: 42px;
+      border-radius: 14px;
+      padding: 8px 11px;
+      background: var(--leaf);
+      color: white;
+      font-weight: 900;
+      box-shadow: 0 4px 0 #1c6538;
+    }
+
+    .mini-btn.orange {
+      background: var(--orange);
+      box-shadow: 0 4px 0 #aa5a15;
+    }
+
+    .mini-btn.danger {
+      background: var(--danger);
+      box-shadow: 0 4px 0 var(--danger-dark);
+    }
+
+    .empty {
+      padding: 20px;
+      border: 3px dashed rgba(122, 79, 36, 0.3);
+      border-radius: 22px;
+      background: rgba(255, 247, 214, 0.72);
+      color: #6e6c4f;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .stats-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .stat {
+      background: #fff7c2;
+      border: 3px solid rgba(255, 209, 102, 0.8);
+      border-radius: 18px;
+      padding: 10px 14px;
+      font-weight: 900;
+      color: #754d20;
+    }
+
+    .sound-toggle {
+      min-height: 52px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: #fffdf2;
+      color: var(--leaf-dark);
+      border: 3px solid rgba(47, 143, 78, 0.24);
+      font-weight: 1000;
+      box-shadow: 0 7px 0 rgba(47, 143, 78, 0.18), 0 12px 22px rgba(0, 0, 0, 0.1);
+    }
+
+    .sound-toggle.is-off {
+      color: #8a443c;
+      background: #fff0e8;
+      border-color: rgba(232, 93, 93, 0.28);
+    }
+
+    .student-toolbar {
+      background: rgba(255, 253, 242, 0.95);
+      border: 4px solid rgba(47, 143, 78, 0.18);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+      margin-bottom: 18px;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .student-grid {
+      display: grid;
+      --card-min-width: 190px;
+      grid-template-columns: repeat(auto-fit, minmax(var(--card-min-width), 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .student-grid.is-compact {
+      --card-min-width: 230px;
+    }
+
+    .student-grid.is-large {
+      --card-min-width: 175px;
+    }
+
+    .student-grid.has-high-scorers {
+      gap: 16px;
+    }
+
+    .student-card {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,247,214,.94)),
+        radial-gradient(circle at 90% 10%, rgba(255,209,102,.45), transparent 32%);
+      border: 4px solid rgba(47, 143, 78, 0.18);
+      border-radius: 26px;
+      box-shadow: 0 12px 24px rgba(33, 68, 35, 0.16);
+      padding: 14px;
+      display: grid;
+      gap: 11px;
+      min-height: 190px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .student-card::before {
+      content: "🌿";
+      position: absolute;
+      right: 10px;
+      top: 8px;
+      opacity: 0.23;
+      font-size: 2.2rem;
+    }
+
+    .student-card.rank-card {
+      border-color: rgba(255, 209, 102, 0.85);
+      box-shadow: 0 14px 28px rgba(33, 68, 35, 0.2);
+    }
+
+    .student-card.rank-1 {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,240,166,.96)),
+        radial-gradient(circle at 92% 12%, rgba(255,209,102,.65), transparent 34%);
+      border-color: rgba(242, 140, 40, 0.78);
+    }
+
+    .student-card.rank-2 {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.88), rgba(235,250,255,.96)),
+        radial-gradient(circle at 92% 12%, rgba(103,181,240,.42), transparent 34%);
+    }
+
+    .student-card.rank-3 {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,236,212,.96)),
+        radial-gradient(circle at 92% 12%, rgba(173,123,69,.28), transparent 34%);
+    }
+
+    .student-card.high-stars {
+      min-height: 205px;
+    }
+
+    .student-name {
+      position: relative;
+      font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+      font-weight: 1000;
+      color: var(--leaf-dark);
+      line-height: 1.15;
+      min-height: 44px;
+      word-break: break-word;
+      padding-right: 26px;
+    }
+
+    .student-name.has-rank {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+
+    .student-name .name-text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .rank-sticker {
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      min-width: 48px;
+      min-height: 34px;
+      padding: 5px 9px;
+      border-radius: 999px 999px 999px 10px;
+      color: white;
+      font-size: 0.78rem;
+      font-weight: 1000;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 0 rgba(0,0,0,.18);
+      border: 3px solid rgba(255,255,255,.72);
+      box-shadow: 0 5px 0 rgba(122,79,36,.22), 0 9px 16px rgba(0,0,0,.16);
+      transform: rotate(-4deg);
+    }
+
+    .rank-sticker-1 {
+      background: linear-gradient(135deg, #ffd166, #f28c28);
+      color: #6c3b08;
+    }
+
+    .rank-sticker-2 {
+      background: linear-gradient(135deg, #bde7ff, #2e8ccf);
+    }
+
+    .rank-sticker-3 {
+      background: linear-gradient(135deg, #e2b27a, #7a4f24);
+    }
+
+    .rank-sticker-4,
+    .rank-sticker-5,
+    .rank-sticker-6,
+    .rank-sticker-7,
+    .rank-sticker-8,
+    .rank-sticker-9,
+    .rank-sticker-10 {
+      background: linear-gradient(135deg, #73c66e, #1f5f3b);
+    }
+
+    .points {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #fff3a3;
+      border: 3px solid #ffd166;
+      border-radius: 999px;
+      padding: 10px;
+      color: #7a4f24;
+      font-size: 1.25rem;
+      font-weight: 1000;
+    }
+
+    .reward-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .reward-btn {
+      min-height: 60px;
+      border-radius: 18px;
+      font-size: 2rem;
+      color: white;
+      font-weight: 1000;
+      box-shadow: 0 6px 0 rgba(0,0,0,.22);
+    }
+
+    .reward-btn.plus {
+      background: linear-gradient(180deg, #85dc78, #2f8f4e);
+    }
+
+    .reward-btn.minus {
+      background: linear-gradient(180deg, #ff9c9c, #e85d5d);
+    }
+
+    .card-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      min-height: 42px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #365238;
+      background: #fff9d8;
+      border: 2px solid rgba(122, 79, 36, 0.16);
+    }
+
+    .tool-btn.delete {
+      color: #9f2d2d;
+      background: #ffe9e9;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(31, 95, 59, 0.96);
+      color: white;
+      padding: 14px 22px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 100;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      text-align: center;
+      max-width: min(90vw, 720px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 43, 25, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 90;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: min(560px, 100%);
+      background: var(--paper);
+      border-radius: 30px;
+      border: 5px solid rgba(255, 209, 102, 0.85);
+      box-shadow: 0 26px 70px rgba(0,0,0,.35);
+      padding: 22px;
+      text-align: center;
+    }
+
+    .modal h3 {
+      font-size: 1.8rem;
+      margin: 0 0 8px;
+      color: var(--brown);
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      font-weight: 800;
+      color: #596647;
+      line-height: 1.45;
+    }
+
+    .star-pop {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      font-size: 2.4rem;
+      animation: popStar 0.75s ease forwards;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,.18));
+    }
+
+    @keyframes popStar {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.2) rotate(-20deg);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -90%) scale(1.1) rotate(8deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -170%) scale(0.72) rotate(25deg);
+      }
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      text-align: center;
+      color: rgba(38,64,47,.72);
+      font-weight: 800;
+    }
+
+    @media (min-width: 900px) {
+      .student-card.rank-1 {
+        grid-column: span 2;
+      }
+
+      .student-card.rank-2,
+      .student-card.rank-3 {
+        grid-column: span 1;
+      }
+    }
+
+    @media (min-width: 1200px) {
+      .student-grid {
+        --card-min-width: 210px;
+      }
+
+      .student-grid.is-large {
+        --card-min-width: 185px;
+      }
+    }
+
+    @media (max-width: 850px) {
+      .topbar,
+      .student-toolbar,
+      .panel-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar .nav-row,
+      .student-toolbar .actions-row {
+        justify-content: stretch;
+      }
+
+      .topbar .btn,
+      .student-toolbar .btn {
+        flex: 1 1 160px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        padding: 12px;
+      }
+
+      .hero-card {
+        border-radius: 28px;
+      }
+
+      .nav-row,
+      .actions-row {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .class-item {
+        grid-template-columns: 1fr;
+      }
+
+      .mini-actions {
+        justify-content: stretch;
+      }
+
+      .mini-btn {
+        flex: 1;
+      }
+
+      .student-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: white;
+      }
+
+      .topbar,
+      .student-toolbar,
+      .toast,
+      .modal-backdrop,
+      .footer-note {
+        display: none !important;
+      }
+
+      .screen {
+        display: block !important;
+      }
+
+      .screen:not(#rewardsScreen) {
+        display: none !important;
+      }
+
+      .student-card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HOME SCREEN -->
+    <section id="homeScreen" class="screen active">
+      <div class="hero">
+        <div class="hero-card">
+          <div class="badge">🧭 Jungle Explorer Classroom Tool</div>
+          <h1>Classroom Reward System</h1>
+          <p class="subtitle">
+            Give stars for participation, teamwork, completed tasks, good behavior, effort, and classroom adventures.
+            Works offline and saves everything in your browser.
+          </p>
+          <div class="nav-row">
+            <button class="btn orange" onclick="showScreen('classScreen')">⭐ Start Rewards</button>
+            <button class="btn" onclick="showScreen('teacherScreen')">🌿 Teacher Panel</button>
+            <button id="homeSoundToggle" class="sound-toggle" onclick="toggleSound()">🔊 Sound On</button>
+          </div>
+          <div class="credit">Designed by Kim Oyda (Fb: kimoyda | Tiktok: @kimoyda456)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLASS SELECTION SCREEN -->
+    <section id="classScreen" class="screen">
+      <div class="topbar">
+        <div class="top-title">
+          <div class="compass">🗺️</div>
+          <div>
+            <h2>Choose a Class</h2>
+            <p>Select a saved class to begin giving stars.</p>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn light" onclick="showScreen('homeScreen')">🏠 Home</button>
+          <button class="btn" onclick="showScreen('teacherScreen')">⚙️ Teacher Panel</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>🧭 Saved Classes</h3>
+        <div id="classSelectionList" class="class-list"></div>
+      </div>
+      <p class="footer-note">Tip: Create classes and add students in the Teacher Panel.</p>
+    </section>
+
+    <!-- TEACHER PANEL SCREEN -->
+    <section id="teacherScreen" class="screen">
+      <div class="topbar">
+        <div class="top-title">
+          <div class="compass">🌴</div>
+          <div>
+            <h2>Teacher Panel</h2>
+            <p>Create classes, add students, edit names, and manage saved data.</p>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn light" onclick="showScreen('homeScreen')">🏠 Home</button>
+          <button class="btn orange" onclick="showScreen('classScreen')">⭐ Rewards</button>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="panel">
+          <h3>📚 Class Management</h3>
+          <div class="form-grid">
+            <label>
+              New Class Name
+              <input id="newClassName" type="text" maxlength="40" placeholder="Example: Grade 3 English" />
+            </label>
+            <button class="btn" onclick="createClass()">➕ Create Class</button>
+
+            <label>
+              Current Class
+              <select id="manageClassSelect" onchange="selectManageClass()"></select>
+            </label>
+
+            <div class="actions-row">
+              <button class="btn blue" onclick="renameCurrentClass()">✏️ Rename Class</button>
+              <button class="btn danger" onclick="confirmAction('clearClass')">🧹 Clear Class</button>
+              <button class="btn danger" onclick="confirmAction('deleteClass')">🗑️ Delete Class</button>
+            </div>
+
+            <p class="hint">Limit: 6 classes. Each class can store up to 70 students. Data is saved using localStorage in this browser.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>👧 Add Students</h3>
+          <div class="form-grid">
+            <label>
+              Add One Student
+              <input id="singleStudentName" type="text" maxlength="50" placeholder="Type student name" />
+            </label>
+            <button class="btn orange" onclick="addSingleStudent()">⭐ Add Student</button>
+
+            <label>
+              Add Many Students
+              <textarea id="bulkStudentNames" placeholder="One student per line&#10;Example:&#10;Ana Santos&#10;Ben Cruz&#10;Carlo Reyes"></textarea>
+            </label>
+            <button class="btn" onclick="addBulkStudents()">🌟 Add List</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:18px;">
+        <h3>📋 Students in Selected Class</h3>
+        <div id="manageStats" class="stats-strip" style="margin-bottom:12px;"></div>
+        <div id="manageStudentList" class="class-list"></div>
+      </div>
+    </section>
+
+    <!-- STUDENT REWARDS SCREEN -->
+    <section id="rewardsScreen" class="screen">
+      <div class="topbar">
+        <div class="top-title">
+          <div class="compass">⭐</div>
+          <div>
+            <h2 id="rewardClassTitle">Student Rewards</h2>
+            <p>Tap plus to reward stars. Tap minus to deduct points.</p>
+          </div>
+        </div>
+        <div class="nav-row">
+          <button class="btn light" onclick="showScreen('homeScreen')">🏠 Home</button>
+          <button class="btn light" onclick="showScreen('classScreen')">🧭 Classes</button>
+          <button class="btn" onclick="showScreen('teacherScreen')">⚙️ Panel</button>
+          <button class="btn danger" onclick="confirmAction('resetPoints')">↺ Reset Points</button>
+        </div>
+      </div>
+
+      <div class="student-toolbar">
+        <div id="rewardStats" class="stats-strip"></div>
+        <div class="actions-row">
+          <button class="btn orange" onclick="addStarsToAllStudents(this)">⭐ Add Stars to All Students</button>
+          <button class="sound-toggle" onclick="toggleSound()">🔊 Sound On</button>
+          <button class="btn blue" onclick="sortStudentsByName()">A-Z Sort</button>
+          <button class="btn orange" onclick="sortStudentsByPoints()">Top Stars</button>
+        </div>
+      </div>
+
+      <div id="studentGrid" class="student-grid"></div>
+    </section>
+  </div>
+
+  <!-- CONFIRMATION POPUP -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmMessage">This action cannot be undone.</p>
+      <div class="nav-row">
+        <button class="btn danger" id="confirmYesBtn">Yes, continue</button>
+        <button class="btn light" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /************************************************************
+     * Classroom Reward System
+     * Single-file offline web app using localStorage
+     ************************************************************/
+
+    const STORAGE_KEY = "kimOydaClassroomRewardSystemV1";
+    const MAX_CLASSES = 6;
+    const MAX_STUDENTS = 70;
+    const RANK_LABELS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+
+    let state = loadState();
+    let activeClassId = state.activeClassId || null;
+    let manageClassId = state.manageClassId || activeClassId || null;
+    let pendingConfirmAction = null;
+    let soundEnabled = state.soundEnabled !== false;
+    let audioContext = null;
+
+    // ---------- Data Helpers ----------
+    function defaultState() {
+      return {
+        activeClassId: null,
+        manageClassId: null,
+        classes: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return defaultState();
+        const parsed = JSON.parse(saved);
+        if (!parsed || !Array.isArray(parsed.classes)) return defaultState();
+        return parsed;
+      } catch (error) {
+        console.warn("Unable to load saved data:", error);
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      state.activeClassId = activeClassId;
+      state.manageClassId = manageClassId;
+      state.soundEnabled = soundEnabled;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function makeId(prefix) {
+      return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function getClassById(id) {
+      return state.classes.find(cls => cls.id === id) || null;
+    }
+
+    function getActiveClass() {
+      return getClassById(activeClassId);
+    }
+
+    function getManageClass() {
+      return getClassById(manageClassId);
+    }
+
+    function cleanName(name) {
+      return String(name || "").trim().replace(/\s+/g, " ");
+    }
+
+    function escapeHTML(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function getRankLabel(index) {
+      return RANK_LABELS[index] || "";
+    }
+
+    function autoSortStudentsByPoints(cls) {
+      if (!cls || !Array.isArray(cls.students)) return;
+
+      cls.students.sort((a, b) => {
+        const pointDifference = Number(b.points || 0) - Number(a.points || 0);
+        if (pointDifference !== 0) return pointDifference;
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    function getStudentGridClass(students) {
+      const count = students.length;
+      const highestStars = students.reduce((highest, student) => Math.max(highest, Number(student.points || 0)), 0);
+      const sizeClass = count <= 4 ? "is-compact" : count >= 25 ? "is-large" : "is-balanced";
+      const starClass = highestStars >= 10 ? "has-high-scorers" : "";
+
+      return ["student-grid", sizeClass, starClass].filter(Boolean).join(" ");
+    }
+
+    function getStudentCardClass(rank, points) {
+      const classes = ["student-card"];
+
+      if (rank <= 10) classes.push("rank-card", `rank-${rank}`);
+      if (Number(points || 0) >= 10) classes.push("high-stars");
+
+      return classes.join(" ");
+    }
+
+    function renderStudentName(student, index) {
+      const rankLabel = getRankLabel(index);
+      const escapedName = escapeHTML(student.name);
+
+      if (!rankLabel) {
+        return `<div class="student-name"><span class="name-text">${escapedName}</span></div>`;
+      }
+
+      const rank = index + 1;
+      return `
+        <div class="student-name has-rank">
+          <span class="rank-sticker rank-sticker-${rank}">${rankLabel}</span>
+          <span class="name-text">${escapedName}</span>
+        </div>
+      `;
+    }
+
+    // ---------- Navigation ----------
+    function showScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(screen => screen.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+
+      if (screenId === "classScreen") renderClassSelection();
+      if (screenId === "teacherScreen") renderTeacherPanel();
+      if (screenId === "rewardsScreen") renderRewards();
+      updateSoundButtons();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ---------- Class Management ----------
+    function createClass() {
+      const input = document.getElementById("newClassName");
+      const name = cleanName(input.value);
+
+      if (!name) {
+        showToast("Please enter a class name.");
+        return;
+      }
+
+      if (state.classes.length >= MAX_CLASSES) {
+        showToast("You can save up to 6 classes only.");
+        return;
+      }
+
+      const newClass = {
+        id: makeId("class"),
+        name,
+        students: [],
+        createdAt: new Date().toISOString()
+      };
+
+      state.classes.push(newClass);
+      activeClassId = newClass.id;
+      manageClassId = newClass.id;
+      input.value = "";
+      saveState();
+      renderTeacherPanel();
+      playSound("success");
+      showToast("Class created successfully!");
+    }
+
+    function renameCurrentClass() {
+      const cls = getManageClass();
+      if (!cls) {
+        showToast("Please select a class first.");
+        return;
+      }
+
+      const newName = cleanName(prompt("Enter new class name:", cls.name));
+      if (!newName) return;
+
+      cls.name = newName;
+      saveState();
+      renderTeacherPanel();
+      renderClassSelection();
+      playSound("success");
+      showToast("Class renamed.");
+    }
+
+    function selectManageClass() {
+      manageClassId = document.getElementById("manageClassSelect").value || null;
+      activeClassId = manageClassId || activeClassId;
+      saveState();
+      renderTeacherPanel();
+    }
+
+    function openClass(classId) {
+      activeClassId = classId;
+      manageClassId = classId;
+
+      const cls = getActiveClass();
+      autoSortStudentsByPoints(cls);
+
+      saveState();
+      playSound("click");
+      showScreen("rewardsScreen");
+    }
+
+    function clearCurrentClass() {
+      const cls = getManageClass();
+      if (!cls) return;
+      cls.students = [];
+      saveState();
+      renderTeacherPanel();
+      playSound("warning");
+      showToast("Class cleared.");
+    }
+
+    function deleteCurrentClass() {
+      const cls = getManageClass();
+      if (!cls) return;
+
+      state.classes = state.classes.filter(item => item.id !== cls.id);
+      activeClassId = state.classes[0]?.id || null;
+      manageClassId = state.classes[0]?.id || null;
+
+      saveState();
+      renderTeacherPanel();
+      renderClassSelection();
+      playSound("warning");
+      showToast("Class deleted.");
+    }
+
+    // ---------- Student Management ----------
+    function addSingleStudent() {
+      const input = document.getElementById("singleStudentName");
+      const name = cleanName(input.value);
+      if (!name) {
+        showToast("Please type a student name.");
+        return;
+      }
+
+      if (addStudentToClass(name)) {
+        input.value = "";
+        renderTeacherPanel();
+        playSound("success");
+        showToast("Student added.");
+      }
+    }
+
+    function addBulkStudents() {
+      const textarea = document.getElementById("bulkStudentNames");
+      const names = textarea.value
+        .split(/\n|,/)
+        .map(cleanName)
+        .filter(Boolean);
+
+      if (!names.length) {
+        showToast("Please enter at least one student name.");
+        return;
+      }
+
+      let added = 0;
+      for (const name of names) {
+        if (addStudentToClass(name, false)) added++;
+      }
+
+      textarea.value = "";
+      saveState();
+      renderTeacherPanel();
+      if (added > 0) playSound("success");
+      showToast(`${added} student${added === 1 ? "" : "s"} added.`);
+    }
+
+    function addStudentToClass(name, shouldSave = true) {
+      const cls = getManageClass();
+
+      if (!cls) {
+        showToast("Please create or select a class first.");
+        return false;
+      }
+
+      if (cls.students.length >= MAX_STUDENTS) {
+        showToast("This class already has 70 students.");
+        return false;
+      }
+
+      const duplicate = cls.students.some(student => student.name.toLowerCase() === name.toLowerCase());
+      if (duplicate) {
+        showToast(`Duplicate skipped: ${name}`);
+        return false;
+      }
+
+      cls.students.push({
+        id: makeId("student"),
+        name,
+        points: 0
+      });
+
+      if (shouldSave) saveState();
+      return true;
+    }
+
+    function editStudentName(studentId) {
+      const cls = getManageClass() || getActiveClass();
+      if (!cls) return;
+
+      const student = cls.students.find(item => item.id === studentId);
+      if (!student) return;
+
+      const newName = cleanName(prompt("Edit student name:", student.name));
+      if (!newName) return;
+
+      student.name = newName;
+      saveState();
+      renderTeacherPanel();
+      renderRewards();
+      playSound("success");
+      showToast("Student name updated.");
+    }
+
+    function deleteStudent(studentId) {
+      const cls = getManageClass() || getActiveClass();
+      if (!cls) return;
+
+      if (!confirm("Delete this student?")) return;
+      cls.students = cls.students.filter(student => student.id !== studentId);
+      saveState();
+      renderTeacherPanel();
+      renderRewards();
+      playSound("warning");
+      showToast("Student deleted.");
+    }
+
+    function changePoints(studentId, amount, buttonElement) {
+      const cls = getActiveClass();
+      if (!cls) return;
+
+      const student = cls.students.find(item => item.id === studentId);
+      if (!student) return;
+
+      const oldPoints = Number(student.points || 0);
+      const nextPoints = Math.max(0, oldPoints + amount);
+
+      if (nextPoints === oldPoints && amount < 0) {
+        playSound("click");
+        return;
+      }
+
+      student.points = nextPoints;
+
+      if (amount > 0 && buttonElement) {
+        playSound("add");
+        createStarPop(buttonElement);
+      } else if (amount < 0) {
+        playSound("deduct");
+      } else {
+        playSound("click");
+      }
+
+      autoSortStudentsByPoints(cls);
+      saveState();
+      renderRewards();
+    }
+
+    function addStarsToAllStudents(buttonElement) {
+      const cls = getActiveClass();
+
+      if (!cls) {
+        showToast("Please choose a class first.");
+        return;
+      }
+
+      if (!cls.students.length) {
+        showToast("This class has no students yet.");
+        return;
+      }
+
+      cls.students.forEach(student => {
+        student.points = Number(student.points || 0) + 1;
+      });
+
+      autoSortStudentsByPoints(cls);
+      saveState();
+
+      if (buttonElement) createStarPop(buttonElement);
+      playSound("success");
+      renderRewards();
+      showToast(`Added 1 star to all ${cls.students.length} students.`);
+    }
+
+    function resetAllPoints() {
+      const cls = getActiveClass();
+      if (!cls) return;
+
+      cls.students.forEach(student => student.points = 0);
+      autoSortStudentsByPoints(cls);
+      saveState();
+      renderRewards();
+      playSound("warning");
+      showToast("All points reset to zero.");
+    }
+
+    function sortStudentsByName() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      cls.students.sort((a, b) => a.name.localeCompare(b.name));
+      saveState();
+      playSound("click");
+      renderRewards();
+    }
+
+    function sortStudentsByPoints() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      autoSortStudentsByPoints(cls);
+      saveState();
+      playSound("click");
+      renderRewards();
+      showToast("Students sorted from highest stars to lowest.");
+    }
+
+    // ---------- Rendering ----------
+    function renderClassSelection() {
+      const list = document.getElementById("classSelectionList");
+
+      if (!state.classes.length) {
+        list.innerHTML = `
+          <div class="empty">
+            No classes yet. Go to the Teacher Panel and create your first class.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.classes.map(cls => {
+        const total = cls.students.reduce((sum, student) => sum + Number(student.points || 0), 0);
+        return `
+          <div class="class-item">
+            <div>
+              <strong>${escapeHTML(cls.name)}</strong>
+              <span>${cls.students.length}/${MAX_STUDENTS} students • ${total} total stars</span>
+            </div>
+            <div class="mini-actions">
+              <button class="mini-btn orange" onclick="openClass('${cls.id}')">Open</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTeacherPanel() {
+      const select = document.getElementById("manageClassSelect");
+
+      if (!manageClassId && state.classes.length) manageClassId = state.classes[0].id;
+      if (!activeClassId && state.classes.length) activeClassId = state.classes[0].id;
+
+      select.innerHTML = state.classes.length
+        ? state.classes.map(cls => `<option value="${cls.id}" ${cls.id === manageClassId ? "selected" : ""}>${escapeHTML(cls.name)}</option>`).join("")
+        : `<option value="">No class created yet</option>`;
+
+      renderManageStudents();
+      saveState();
+    }
+
+    function renderManageStudents() {
+      const cls = getManageClass();
+      const stats = document.getElementById("manageStats");
+      const list = document.getElementById("manageStudentList");
+
+      if (!cls) {
+        stats.innerHTML = "";
+        list.innerHTML = `<div class="empty">Create a class first to add students.</div>`;
+        return;
+      }
+
+      const total = cls.students.reduce((sum, student) => sum + Number(student.points || 0), 0);
+      stats.innerHTML = `
+        <div class="stat">Class: ${escapeHTML(cls.name)}</div>
+        <div class="stat">Students: ${cls.students.length}/${MAX_STUDENTS}</div>
+        <div class="stat">Total Stars: ${total}</div>
+      `;
+
+      if (!cls.students.length) {
+        list.innerHTML = `<div class="empty">No students yet. Add names manually or paste a list.</div>`;
+        return;
+      }
+
+      list.innerHTML = cls.students.map(student => `
+        <div class="class-item">
+          <div>
+            <strong>${escapeHTML(student.name)}</strong>
+            <span>${Number(student.points || 0)} stars</span>
+          </div>
+          <div class="mini-actions">
+            <button class="mini-btn orange" onclick="editStudentName('${student.id}')">Edit</button>
+            <button class="mini-btn danger" onclick="deleteStudent('${student.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderRewards() {
+      const cls = getActiveClass();
+      const title = document.getElementById("rewardClassTitle");
+      const grid = document.getElementById("studentGrid");
+
+      if (!cls) {
+        title.textContent = "Student Rewards";
+        grid.innerHTML = `<div class="empty">No class selected. Please choose or create a class first.</div>`;
+        renderRewardStatsOnly();
+        return;
+      }
+
+      title.textContent = cls.name;
+
+      if (!cls.students.length) {
+        grid.className = "student-grid";
+        grid.innerHTML = `<div class="empty">This class has no students yet. Add students in the Teacher Panel.</div>`;
+        renderRewardStatsOnly();
+        return;
+      }
+
+      autoSortStudentsByPoints(cls);
+      grid.className = getStudentGridClass(cls.students);
+
+      grid.innerHTML = cls.students.map((student, index) => {
+        const rank = index + 1;
+        const points = Number(student.points || 0);
+
+        return `
+          <article class="${getStudentCardClass(rank, points)}">
+            ${renderStudentName(student, index)}
+            <div class="points">⭐ <span id="points-${student.id}">${points}</span></div>
+            <div class="reward-buttons">
+              <button class="reward-btn plus" onclick="changePoints('${student.id}', 1, this)" aria-label="Add star to ${escapeHTML(student.name)}">+</button>
+              <button class="reward-btn minus" onclick="changePoints('${student.id}', -1, this)" aria-label="Deduct star from ${escapeHTML(student.name)}">−</button>
+            </div>
+            <div class="card-tools">
+              <button class="tool-btn" onclick="editStudentName('${student.id}')">Edit</button>
+              <button class="tool-btn delete" onclick="deleteStudent('${student.id}')">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      saveState();
+      renderRewardStatsOnly();
+    }
+
+    function renderRewardStatsOnly() {
+      const cls = getActiveClass();
+      const stats = document.getElementById("rewardStats");
+
+      if (!cls) {
+        stats.innerHTML = `<div class="stat">No class selected</div>`;
+        return;
+      }
+
+      const total = cls.students.reduce((sum, student) => sum + Number(student.points || 0), 0);
+      const top = cls.students.length
+        ? cls.students.reduce((best, student) => Number(student.points || 0) > Number(best.points || 0) ? student : best, cls.students[0])
+        : null;
+
+      stats.innerHTML = `
+        <div class="stat">Students: ${cls.students.length}/${MAX_STUDENTS}</div>
+        <div class="stat">Total Stars: ${total}</div>
+        <div class="stat">Top Explorer: ${top ? escapeHTML(top.name) + " ⭐ " + Number(top.points || 0) : "None yet"}</div>
+      `;
+    }
+
+    // ---------- Confirmation Modal ----------
+    function confirmAction(action) {
+      pendingConfirmAction = action;
+
+      const title = document.getElementById("confirmTitle");
+      const message = document.getElementById("confirmMessage");
+      const yesBtn = document.getElementById("confirmYesBtn");
+
+      const cls = getManageClass() || getActiveClass();
+      const className = cls ? cls.name : "this class";
+
+      const copy = {
+        clearClass: {
+          title: "Clear this class?",
+          message: `This will remove all students from "${className}". This cannot be undone.`
+        },
+        deleteClass: {
+          title: "Delete this class?",
+          message: `This will permanently delete "${className}" and all student points.`
+        },
+        resetPoints: {
+          title: "Reset all points?",
+          message: "This will set every student in the current class back to zero stars."
+        }
+      };
+
+      title.textContent = copy[action]?.title || "Are you sure?";
+      message.textContent = copy[action]?.message || "This action cannot be undone.";
+
+      yesBtn.onclick = runConfirmedAction;
+      document.getElementById("confirmModal").classList.add("show");
+    }
+
+    function runConfirmedAction() {
+      if (pendingConfirmAction === "clearClass") clearCurrentClass();
+      if (pendingConfirmAction === "deleteClass") deleteCurrentClass();
+      if (pendingConfirmAction === "resetPoints") resetAllPoints();
+      closeModal();
+    }
+
+    function closeModal() {
+      pendingConfirmAction = null;
+      document.getElementById("confirmModal").classList.remove("show");
+    }
+
+
+    // ---------- Sound Effects ----------
+    // Uses Web Audio API, so the app still works fully offline with no external audio files.
+    function getAudioContext() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioContext = new AudioContextClass();
+      }
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      return audioContext;
+    }
+
+    function playTone(frequency, startTime, duration, type = "sine", volume = 0.08) {
+      if (!soundEnabled) return;
+
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration + 0.02);
+    }
+
+    function playSound(kind) {
+      if (!soundEnabled) return;
+
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      if (kind === "add") {
+        playTone(523.25, now, 0.12, "triangle", 0.09);
+        playTone(659.25, now + 0.08, 0.12, "triangle", 0.08);
+        playTone(783.99, now + 0.16, 0.16, "triangle", 0.07);
+      }
+
+      if (kind === "deduct") {
+        playTone(392.00, now, 0.10, "sine", 0.06);
+        playTone(293.66, now + 0.08, 0.15, "sine", 0.055);
+      }
+
+      if (kind === "click") {
+        playTone(440, now, 0.055, "square", 0.035);
+      }
+
+      if (kind === "success") {
+        playTone(587.33, now, 0.09, "triangle", 0.07);
+        playTone(739.99, now + 0.08, 0.11, "triangle", 0.07);
+        playTone(880.00, now + 0.17, 0.14, "triangle", 0.06);
+      }
+
+      if (kind === "warning") {
+        playTone(220.00, now, 0.15, "sawtooth", 0.045);
+        playTone(196.00, now + 0.13, 0.17, "sawtooth", 0.04);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      saveState();
+      updateSoundButtons();
+      playSound(soundEnabled ? "success" : "click");
+      showToast(soundEnabled ? "Sound effects turned on." : "Sound effects turned off.");
+    }
+
+    function updateSoundButtons() {
+      const buttons = document.querySelectorAll(".sound-toggle");
+      buttons.forEach(button => {
+        button.textContent = soundEnabled ? "🔊 Sound On" : "🔇 Sound Off";
+        button.classList.toggle("is-off", !soundEnabled);
+      });
+    }
+
+    // ---------- Visual Feedback ----------
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2100);
+    }
+
+    function createStarPop(anchor) {
+      const rect = anchor.getBoundingClientRect();
+      const star = document.createElement("div");
+      star.className = "star-pop";
+      star.textContent = "⭐";
+      star.style.left = rect.left + rect.width / 2 + "px";
+      star.style.top = rect.top + rect.height / 2 + "px";
+      document.body.appendChild(star);
+      setTimeout(() => star.remove(), 760);
+    }
+
+    // ---------- First Load ----------
+    function init() {
+      // Create a sample class only on first use to help teachers see how it works.
+      if (!localStorage.getItem(STORAGE_KEY) && !state.classes.length) {
+        const sampleClass = {
+          id: makeId("class"),
+          name: "Sample Jungle Class",
+          students: [
+            { id: makeId("student"), name: "Ana Explorer", points: 3 },
+            { id: makeId("student"), name: "Ben Navigator", points: 2 },
+            { id: makeId("student"), name: "Carlo Ranger", points: 1 }
+          ],
+          createdAt: new Date().toISOString()
+        };
+        state.classes.push(sampleClass);
+        activeClassId = sampleClass.id;
+        manageClassId = sampleClass.id;
+        saveState();
+      }
+
+      renderClassSelection();
+      renderTeacherPanel();
+      updateSoundButtons();
+    }
+
+    init();
+  </script>
+</body>
+</html>
